@@ -39,23 +39,21 @@ python src\encode_data.py --pool data\processed\federated_pool.csv --validation 
 Existing experiment scripts:
 
 ```powershell
-python src\federated_baseline.py --encoded-dir data\encoded_final --output-dir outputs\fedavg_10rounds --rounds 10
-python src\federated_poisoned.py --encoded-dir data\encoded_final --output-dir outputs\poisoned_fedavg --rounds 10 --malicious-client-ids 1,6
-python src\federated_trust_weighted.py --encoded-dir data\encoded_final --output-dir outputs\trust_weighted_v1 --rounds 10 --malicious-client-ids 1,6
+python src\federated_baseline.py --encoded-dir data\encoded_final --output-dir outputs\controlled_clean_fedavg --rounds 10
+python src\federated_poisoned.py --encoded-dir data\encoded_final --output-dir outputs\controlled_poisoned_fedavg --rounds 10 --malicious-client-ids 1,6
+python src\federated_trust_weighted.py --encoded-dir data\encoded_final --output-dir outputs\controlled_trust_weighted --rounds 10 --malicious-client-ids 1,6
 python src\federated_explainable_trust.py --encoded-dir data\encoded_final --output-dir outputs\explainable_trust_sharedref_final --rounds 10 --malicious-client-ids 1,6
 python src\federated_marginal_trust.py --encoded-dir data\encoded_final --output-dir outputs\controlled_marginal_trust --rounds 10 --malicious-client-ids 1,6
 ```
 
-`generate_report.py` reads `controlled_clean_fedavg`, `controlled_poisoned_fedavg`,
-`controlled_trust_weighted`, `explainable_trust_sharedref_final` and
-`controlled_marginal_trust`; use those output directory names for the baseline runs.
+`generate_report.py` reads results from exactly these output directories.
 
 ## Professional report and dashboard
 
 Install the presentation dependencies once:
 
 ```powershell
-pip install matplotlib streamlit
+pip install -r requirements.txt
 ```
 
 Generate tables and figures:
