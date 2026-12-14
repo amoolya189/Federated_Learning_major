@@ -39,11 +39,11 @@ python src\encode_data.py --pool data\processed\federated_pool.csv --validation 
 Existing experiment scripts:
 
 ```powershell
-python src\federated_baseline.py --encoded-dir data\encoded_final --output-dir outputs\controlled_clean_fedavg --rounds 10
-python src\federated_poisoned.py --encoded-dir data\encoded_final --output-dir outputs\controlled_poisoned_fedavg --rounds 10 --malicious-client-ids 1,6
-python src\federated_trust_weighted.py --encoded-dir data\encoded_final --output-dir outputs\controlled_trust_weighted --rounds 10 --malicious-client-ids 1,6
-python src\federated_explainable_trust.py --encoded-dir data\encoded_final --output-dir outputs\explainable_trust_sharedref_final --rounds 10 --malicious-client-ids 1,6
-python src\federated_marginal_trust.py --encoded-dir data\encoded_final --output-dir outputs\controlled_marginal_trust --rounds 10 --malicious-client-ids 1,6
+python src\federated_baseline.py --encoded-dir data\encoded_final --output-dir outputs\controlled_clean_fedavg --rounds 20 --local-epochs 5
+python src\federated_poisoned.py --encoded-dir data\encoded_final --output-dir outputs\controlled_poisoned_fedavg --rounds 20 --local-epochs 5 --malicious-client-ids 1,6
+python src\federated_trust_weighted.py --encoded-dir data\encoded_final --output-dir outputs\controlled_trust_weighted --rounds 20 --local-epochs 5 --malicious-client-ids 1,6
+python src\federated_explainable_trust.py --encoded-dir data\encoded_final --output-dir outputs\explainable_trust_sharedref_final --rounds 20 --local-epochs 5 --malicious-client-ids 1,6
+python src\federated_marginal_trust.py --encoded-dir data\encoded_final --output-dir outputs\controlled_marginal_trust --rounds 20 --local-epochs 5 --malicious-client-ids 1,6
 ```
 
 `generate_report.py` reads results from exactly these output directories.
@@ -70,21 +70,26 @@ streamlit run app.py
 
 ## Results obtained in the current controlled experiment
 
-| Method | Test macro-F1 |
-|---|---:|
-| Clean FedAvg | 0.6128 |
-| Poisoned FedAvg | 0.5380 |
-| Trust-weighted FL | 0.5758 |
-| Explanation-consistent trust FL | 0.5761 |
-| Marginal-contribution trust FL | 0.6445 |
+All methods: 20 rounds, 5 local epochs, seed 42, attackers = clients 1 and 6.
 
-Marginal-contribution trust recovers 0.1065 macro-F1 compared with poisoned FedAvg
-and scores 0.0317 above clean FedAvg. It does **not** isolate the attackers,
-though: clients 1 and 6 keep about 11% of the aggregation weight, close to their
-sample share. The gain most likely comes from re-weighting benign non-IID clients,
-which must be checked with a run without attackers and with several seeds.
-SHAP explanation consistency was about 0.99 for every client, so it did not
-separate attackers in this configuration; it is reported as an audit record.
+| Method | Test accuracy | Test macro-F1 |
+|---|---:|---:|
+| Clean FedAvg (no attack) | 0.9664 | 0.9307 |
+| Poisoned FedAvg | 0.8961 | 0.8569 |
+| Trust-weighted FL | 0.9572 | 0.9225 |
+| Explanation-consistent trust FL | 0.9529 | 0.9177 |
+| Marginal-contribution trust FL | 0.9520 | 0.9143 |
+
+Poisoning costs FedAvg 0.074 macro-F1. Every trust-aware method recovers most of
+it (0.057 to 0.066). The differences between the trust-aware methods are under
+0.01 and come from one seed, so none can yet be called better than the others.
+SHAP explanation consistency is high for every client but lowest for the two
+attackers (about 0.96 to 0.97, against 0.99 or more for benign clients).
+
+An earlier budget of 10 rounds × 1 local epoch reached only 0.61 clean macro-F1.
+A centrally trained copy of the same model reaches 0.95, so the federated
+training budget, not the model or the data, was the limit. Those 10-round
+results are kept under `outputs/*_r10`.
 
 ## Limitations
 

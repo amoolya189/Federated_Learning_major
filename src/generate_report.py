@@ -143,7 +143,7 @@ def main() -> None:
     bars = axis.bar(labels, values, color=colors)
     axis.set_title("Final Test Macro-F1 Comparison")
     axis.set_ylabel("Macro-F1")
-    axis.set_ylim(0, 0.75)
+    axis.set_ylim(0, 1.05)
     axis.tick_params(axis="x", rotation=18)
     for bar, value in zip(bars, values):
         axis.text(
@@ -165,7 +165,7 @@ def main() -> None:
     axis.set_title("Validation Macro-F1 Across Federated Rounds")
     axis.set_xlabel("Federated round")
     axis.set_ylabel("Macro-F1")
-    axis.set_xticks(range(1, 11))
+    axis.set_xticks(range(1, max(row["rounds"] for row in summaries) + 1))
     axis.legend()
     figure.tight_layout()
     figure.savefig(report_dir / "roundwise_validation_macro_f1.png", dpi=220)
@@ -194,6 +194,16 @@ def main() -> None:
     final_malicious_weight = sum(
         row["aggregation_weight"] for row in trust_rows if row["malicious_simulation"]
     )
+    malicious_sample_share = sum(
+        row["sample_count"] for row in trust_rows if row["malicious_simulation"]
+    ) / sum(row["sample_count"] for row in trust_rows)
+    best_trust = max(summaries[2:], key=lambda row: row["test_macro_f1"])
+    shap_attackers = max(
+        row["explanation_consistency"] for row in trust_rows if row["malicious_simulation"]
+    )
+    shap_benign = min(
+        row["explanation_consistency"] for row in trust_rows if not row["malicious_simulation"]
+    )
 
     summary_text = f"""# Experimental Results Summary
 
@@ -217,15 +227,23 @@ recovering **{recovery:.4f}** macro-F1 over poisoned FedAvg
 
 ## Honest interpretation
 
-Marginal-contribution trust gave the highest test macro-F1, above clean FedAvg,
-but it does not isolate the attackers: their combined aggregation weight in the
-final round is {final_malicious_weight:.3f}, close to their raw sample share.
-The gain therefore most likely comes from re-weighting benign non-IID clients
-rather than from suppressing poisoned updates. A run without malicious clients
-and several seeds are needed before this is claimed as a robustness result.
-SHAP explanation consistency was close to 1.0 for every client, so in this
-configuration it did not separate malicious from benign clients; it remains
-useful as an audit record of which features each local model relies on.
+All trust-aware methods recover most of the loss caused by poisoning. The best
+trust-aware method in this run is **{best_trust["experiment"]}**
+(macro-F1 {best_trust["test_macro_f1"]:.4f}); the proposed method is
+{proposed_f1 - best_trust["test_macro_f1"]:+.4f} relative to it, so the
+differences between trust-aware methods are small and need several seeds before
+any one is claimed to be better.
+
+In the final round, the proposed method gives the attackers a combined
+aggregation weight of {final_malicious_weight:.3f}, against a raw sample share of
+{malicious_sample_share:.3f}.
+
+SHAP explanation consistency is high for every client, but the attackers score
+lowest (at most {shap_attackers:.3f}, against at least {shap_benign:.3f} for
+benign clients). The signal ranks the attackers correctly, but the gap is small, so
+its main value is as an audit record of which features each local model relies on.
+
+All results come from a single seed (42) and one label-flipping configuration.
 
 ## Generated artefacts
 

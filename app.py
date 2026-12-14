@@ -246,11 +246,9 @@ st.markdown(
     - It scored **{proposed_vs_trust:+.4f}** relative to trust-weighted FL and
       **{proposed - shap_trust:+.4f}** relative to explanation-consistent trust
       FL that uses per-client validation usefulness.
-    - It scored **{-clean_gap:+.4f}** relative to clean FedAvg, yet the
-      malicious clients keep a weight close to their sample share (see the
-      trust section). The gain is therefore not yet shown to come from
-      suppressing the attack; a run without attackers and several seeds are
-      needed to confirm it.
+    - It scored **{-clean_gap:+.4f}** relative to clean FedAvg.
+    - Differences between the trust-aware methods are small; several seeds
+      are needed before any one of them is claimed to be better.
     """
 )
 
