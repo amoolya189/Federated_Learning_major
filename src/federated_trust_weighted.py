@@ -367,9 +367,11 @@ def main() -> None:
         args.batch_size,
     )
 
+    
     results = {
         "method": "Trust-weighted FedAvg",
         "dataset": "TON_IoT network dataset",
+        "encoded_dir": str(args.encoded_dir.resolve()),
         "attack": "multiclass label flipping",
         "malicious_clients": sorted(malicious_client_ids),
         "trust_signals": {
@@ -377,7 +379,13 @@ def main() -> None:
             "validation_usefulness_weight": 0.3,
             "historical_trust_momentum": args.trust_momentum,
         },
-        "rounds": args.rounds,
+        "training_config": {
+            "rounds": args.rounds,
+            "local_epochs": args.local_epochs,
+            "batch_size": args.batch_size,
+            "learning_rate": args.learning_rate,
+            "seed": args.seed,
+        },
         "history": history,
         "final_test_metrics": test_metrics,
     }

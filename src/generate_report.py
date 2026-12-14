@@ -9,11 +9,13 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 
 
+# The last entry is the proposed method; its final round feeds the trust and SHAP tables.
 EXPERIMENTS = [
-    ("Clean FedAvg", "fedavg_10rounds"),
-    ("Poisoned FedAvg", "poisoned_fedavg"),
-    ("Trust-weighted FL", "trust_weighted_v1"),
+    ("Clean FedAvg", "controlled_clean_fedavg"),
+    ("Poisoned FedAvg", "controlled_poisoned_fedavg"),
+    ("Trust-weighted FL", "controlled_trust_weighted"),
     ("Explanation-consistent trust FL", "explainable_trust_sharedref_final"),
+    ("Marginal-contribution trust FL", "controlled_marginal_trust"),
 ]
 
 
@@ -37,7 +39,7 @@ def main() -> None:
 
     summaries = []
     trajectories: dict[str, list[dict]] = {}
-    explainable = None
+    proposed = None
 
     for label, folder in EXPERIMENTS:
         result = read_json(outputs / folder / "metrics.json")
@@ -49,13 +51,13 @@ def main() -> None:
                 "experiment": label,
                 "test_accuracy": round(metrics["accuracy"], 6),
                 "test_macro_f1": round(metrics["macro_f1"], 6),
-                "rounds": result["rounds"],
+                # Newer runs store rounds inside training_config.
+                "rounds": result.get("rounds") or result["training_config"]["rounds"],
             }
         )
         trajectories[label] = histories
 
-        if folder == "explainable_trust_sharedref_final":
-            explainable = result
+        proposed = result
 
     poisoned_f1 = next(
         row["test_macro_f1"]
@@ -92,7 +94,7 @@ def main() -> None:
         trajectory_rows,
     )
 
-    final_evidence = explainable["history"][-1]["client_evidence"]
+    final_evidence = proposed["history"][-1]["client_evidence"]
     trust_rows = []
     shap_rows = []
 
@@ -136,7 +138,7 @@ def main() -> None:
 
     labels = [row["experiment"] for row in summaries]
     values = [row["test_macro_f1"] for row in summaries]
-    colors = ["#4c78a8", "#e45756", "#72b7b2", "#54a24b"]
+    colors = ["#4c78a8", "#e45756", "#72b7b2", "#54a24b", "#f58518"]
     figure, axis = plt.subplots(figsize=(10, 5.5))
     bars = axis.bar(labels, values, color=colors)
     axis.set_title("Final Test Macro-F1 Comparison")
@@ -186,8 +188,12 @@ def main() -> None:
     plt.close(figure)
 
     clean_f1 = summaries[0]["test_macro_f1"]
-    explainable_f1 = summaries[-1]["test_macro_f1"]
-    recovery = explainable_f1 - poisoned_f1
+    shap_only_f1 = summaries[-2]["test_macro_f1"]
+    proposed_f1 = summaries[-1]["test_macro_f1"]
+    recovery = proposed_f1 - poisoned_f1
+    final_malicious_weight = sum(
+        row["aggregation_weight"] for row in trust_rows if row["malicious_simulation"]
+    )
 
     summary_text = f"""# Experimental Results Summary
 
@@ -203,16 +209,23 @@ def main() -> None:
 
 The clean FedAvg reference achieved a test macro-F1 of **{clean_f1:.4f}**.
 Label-flipping poisoning reduced FedAvg to **{poisoned_f1:.4f}**.
-The explanation-consistent trust-aware method achieved **{explainable_f1:.4f}**,
-recovering **{recovery:.4f}** macro-F1 over poisoned FedAvg.
+Explanation-consistent trust (update similarity, validation usefulness and SHAP)
+achieved **{shap_only_f1:.4f}**.
+The proposed marginal-contribution trust method achieved **{proposed_f1:.4f}**,
+recovering **{recovery:.4f}** macro-F1 over poisoned FedAvg
+({proposed_f1 - clean_f1:+.4f} compared with clean FedAvg).
 
 ## Honest interpretation
 
-The proposed method improves robustness relative to poisoned FedAvg. In this
-single controlled configuration, SHAP consistency produced performance comparable
-to update-similarity/usefulness trust rather than a large independent gain. Its
-main contribution is auditable trust: the server can inspect which features local
-models rely on when determining whether their updates should influence aggregation.
+Marginal-contribution trust gave the highest test macro-F1, above clean FedAvg,
+but it does not isolate the attackers: their combined aggregation weight in the
+final round is {final_malicious_weight:.3f}, close to their raw sample share.
+The gain therefore most likely comes from re-weighting benign non-IID clients
+rather than from suppressing poisoned updates. A run without malicious clients
+and several seeds are needed before this is claimed as a robustness result.
+SHAP explanation consistency was close to 1.0 for every client, so in this
+configuration it did not separate malicious from benign clients; it remains
+useful as an audit record of which features each local model relies on.
 
 ## Generated artefacts
 

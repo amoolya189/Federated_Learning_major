@@ -196,15 +196,24 @@ def main() -> None:
         args.batch_size,
     )
 
+    
     results = {
         "method": "FedAvg baseline",
-        "rounds": args.rounds,
-        "local_epochs": args.local_epochs,
+        "dataset": "TON_IoT network dataset",
+        "encoded_dir": str(args.encoded_dir.resolve()),
+        "training_config": {
+            "rounds": args.rounds,
+            "local_epochs": args.local_epochs,
+            "batch_size": args.batch_size,
+            "learning_rate": args.learning_rate,
+            "seed": args.seed,
+        },
         "input_features": input_size,
         "classes": output_size,
         "history": history,
         "final_test_metrics": test_metrics,
     }
+
 
     (args.output_dir / "metrics.json").write_text(
         json.dumps(results, indent=2),

@@ -421,20 +421,25 @@ def main() -> None:
         args.batch_size,
     )
 
+    
     results = {
         "method": "Poisoned FedAvg baseline",
+        "dataset": "TON_IoT network dataset",
+        "encoded_dir": str(args.encoded_dir.resolve()),
         "attack_type": "multiclass label flipping",
-        "malicious_clients": sorted(
-            malicious_client_ids
-        ),
+        "malicious_clients": sorted(malicious_client_ids),
         "rounds": args.rounds,
         "local_epochs": args.local_epochs,
+        "batch_size": args.batch_size,
+        "learning_rate": args.learning_rate,
+        "seed": args.seed,
         "input_features": input_size,
         "classes": output_size,
         "local_models_saved": True,
         "history": history,
         "final_test_metrics": test_metrics,
     }
+
 
     (args.output_dir / "metrics.json").write_text(
         json.dumps(

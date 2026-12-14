@@ -97,11 +97,12 @@ required_experiments = {
     "Poisoned FedAvg",
     "Trust-weighted FL",
     "Explanation-consistent trust FL",
+    "Marginal-contribution trust FL",
 }
 
 if not required_experiments.issubset(set(summary["experiment"])):
     st.error(
-        "The experiment summary does not contain all four expected "
+        "The experiment summary does not contain all five expected "
         "experiments. Regenerate the report and check its source metrics."
     )
     st.stop()
@@ -132,7 +133,8 @@ def experiment_score(experiment_name: str) -> float:
 clean = experiment_score("Clean FedAvg")
 poisoned = experiment_score("Poisoned FedAvg")
 trust_weighted = experiment_score("Trust-weighted FL")
-proposed = experiment_score("Explanation-consistent trust FL")
+shap_trust = experiment_score("Explanation-consistent trust FL")
+proposed = experiment_score("Marginal-contribution trust FL")
 
 recovery = proposed - poisoned
 clean_gap = clean - proposed
@@ -172,7 +174,7 @@ metric4.metric(
     f"{proposed:.4f}",
     delta=f"{recovery:+.4f} vs poisoned",
     help=(
-        "Test macro-F1 of explanation-consistent trust-aware FL. "
+        "Test macro-F1 of marginal-contribution explainable trust FL. "
         "The delta compares it with poisoned FedAvg."
     ),
 )
@@ -226,13 +228,13 @@ recovery_col1.metric(
 )
 
 recovery_col2.metric(
-    "Gap from clean baseline",
-    f"{clean_gap:.4f}",
+    "Proposed vs clean baseline",
+    f"{-clean_gap:+.4f}",
 )
 
 recovery_col3.metric(
     "Proposed vs trust-weighted FL",
-    f"{proposed_vs_trust:+.5f}",
+    f"{proposed_vs_trust:+.4f}",
 )
 
 st.markdown(
@@ -241,10 +243,14 @@ st.markdown(
       to **{poisoned:.4f}**.
     - The proposed method recovered **{recovery:.4f} macro-F1**
       relative to poisoned FedAvg.
-    - Its macro-F1 difference from trust-weighted FL was
-      **{proposed_vs_trust:+.5f}**. This small difference does not establish
-      a substantial independent performance benefit from explanation
-      consistency.
+    - It scored **{proposed_vs_trust:+.4f}** relative to trust-weighted FL and
+      **{proposed - shap_trust:+.4f}** relative to explanation-consistent trust
+      FL that uses per-client validation usefulness.
+    - It scored **{-clean_gap:+.4f}** relative to clean FedAvg, yet the
+      malicious clients keep a weight close to their sample share (see the
+      trust section). The gain is therefore not yet shown to come from
+      suppressing the attack; a run without attackers and several seeds are
+      needed to confirm it.
     """
 )
 
