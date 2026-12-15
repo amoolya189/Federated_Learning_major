@@ -19,6 +19,34 @@ The aggregation weight is proportional to:
 
 `client sample count × historical trust score`
 
+## Setup
+
+1. Install Python, then create the virtual environment and the dependencies:
+
+```powershell
+python -m venv env
+.\env\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+2. Download the TON_IoT network dataset from
+   [Kaggle](https://www.kaggle.com/datasets/arnobbhowmik/ton-iot-network-dataset),
+   extract it, and place `train_test_network.csv` in `data\raw\`.
+
+Expected layout:
+
+```text
+majorproject/
+├── data/
+├── env/
+├── outputs/
+├── src/
+├── .gitignore
+├── app.py
+├── README.md
+└── requirements.txt
+```
+
 ## Reproducible workflow
 
 Activate the virtual environment first:
