@@ -133,8 +133,8 @@ def experiment_score(experiment_name: str) -> float:
 clean = experiment_score("Clean FedAvg")
 poisoned = experiment_score("Poisoned FedAvg")
 trust_weighted = experiment_score("Trust-weighted FL")
-shap_trust = experiment_score("Explanation-consistent trust FL")
-proposed = experiment_score("Marginal-contribution trust FL")
+marginal_trust = experiment_score("Marginal-contribution trust FL")
+proposed = experiment_score("Explanation-consistent trust FL")
 
 recovery = proposed - poisoned
 clean_gap = clean - proposed
@@ -174,7 +174,7 @@ metric4.metric(
     f"{proposed:.4f}",
     delta=f"{recovery:+.4f} vs poisoned",
     help=(
-        "Test macro-F1 of marginal-contribution explainable trust FL. "
+        "Test macro-F1 of explanation-consistent trust-aware FL. "
         "The delta compares it with poisoned FedAvg."
     ),
 )
@@ -244,8 +244,8 @@ st.markdown(
     - The proposed method recovered **{recovery:.4f} macro-F1**
       relative to poisoned FedAvg.
     - It scored **{proposed_vs_trust:+.4f}** relative to trust-weighted FL and
-      **{proposed - shap_trust:+.4f}** relative to explanation-consistent trust
-      FL that uses per-client validation usefulness.
+      **{proposed - marginal_trust:+.4f}** relative to marginal-contribution
+      trust FL.
     - It scored **{-clean_gap:+.4f}** relative to clean FedAvg.
     - Differences between the trust-aware methods are small; several seeds
       are needed before any one of them is claimed to be better.

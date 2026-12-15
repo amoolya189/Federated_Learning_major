@@ -14,8 +14,8 @@ EXPERIMENTS = [
     ("Clean FedAvg", "controlled_clean_fedavg"),
     ("Poisoned FedAvg", "controlled_poisoned_fedavg"),
     ("Trust-weighted FL", "controlled_trust_weighted"),
-    ("Explanation-consistent trust FL", "explainable_trust_sharedref_final"),
     ("Marginal-contribution trust FL", "controlled_marginal_trust"),
+    ("Explanation-consistent trust FL", "explainable_trust_sharedref_final"),
 ]
 
 
@@ -188,7 +188,7 @@ def main() -> None:
     plt.close(figure)
 
     clean_f1 = summaries[0]["test_macro_f1"]
-    shap_only_f1 = summaries[-2]["test_macro_f1"]
+    marginal_f1 = summaries[-2]["test_macro_f1"]
     proposed_f1 = summaries[-1]["test_macro_f1"]
     recovery = proposed_f1 - poisoned_f1
     final_malicious_weight = sum(
@@ -219,9 +219,9 @@ def main() -> None:
 
 The clean FedAvg reference achieved a test macro-F1 of **{clean_f1:.4f}**.
 Label-flipping poisoning reduced FedAvg to **{poisoned_f1:.4f}**.
-Explanation-consistent trust (update similarity, validation usefulness and SHAP)
-achieved **{shap_only_f1:.4f}**.
-The proposed marginal-contribution trust method achieved **{proposed_f1:.4f}**,
+Marginal-contribution trust achieved **{marginal_f1:.4f}**.
+The proposed explanation-consistent trust method (update similarity, validation
+usefulness and SHAP consistency) achieved **{proposed_f1:.4f}**,
 recovering **{recovery:.4f}** macro-F1 over poisoned FedAvg
 ({proposed_f1 - clean_f1:+.4f} compared with clean FedAvg).
 

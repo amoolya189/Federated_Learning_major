@@ -10,7 +10,7 @@ The proposed method uses three client-trust signals during federated aggregation
 
 1. **Update similarity**: whether a client update aligns with peer updates.
 2. **Validation usefulness**: whether the local model improves a clean server-side validation set.
-   The latest variant (`federated_marginal_trust.py`) measures this as leave-one-out
+   A compared variant (`federated_marginal_trust.py`) measures this as leave-one-out
    marginal contribution: how much the aggregate's validation macro-F1 drops when
    the client is removed.
 3. **SHAP explanation consistency**: whether the local model relies on comparable original feature groups when evaluated on shared reference samples.
@@ -76,6 +76,15 @@ python src\federated_marginal_trust.py --encoded-dir data\encoded_final --output
 
 `generate_report.py` reads results from exactly these output directories.
 
+The remaining scripts in `src/` (`update_similarity_analysis.py`,
+`update_usefulness_analysis.py`, `shap_*.py`, `combine_trust_signals.py`,
+`historical_trust_analysis.py`) are offline analysis steps used to design the
+trust signals before they were built into the training scripts. For example:
+
+```powershell
+python src\shap_roundwise_trajectory.py --model-dir outputs\benign_fedavg_roundwise --encoded-dir data\encoded_final --output-dir outputs\benign_fedavg_roundwise
+```
+
 ## Professional report and dashboard
 
 Install the presentation dependencies once:
@@ -105,8 +114,8 @@ All methods: 20 rounds, 5 local epochs, seed 42, attackers = clients 1 and 6.
 | Clean FedAvg (no attack) | 0.9664 | 0.9307 |
 | Poisoned FedAvg | 0.8961 | 0.8569 |
 | Trust-weighted FL | 0.9572 | 0.9225 |
-| Explanation-consistent trust FL | 0.9529 | 0.9177 |
 | Marginal-contribution trust FL | 0.9520 | 0.9143 |
+| **Explanation-consistent trust FL (proposed)** | **0.9529** | **0.9177** |
 
 Poisoning costs FedAvg 0.074 macro-F1. Every trust-aware method recovers most of
 it (0.057 to 0.066). The differences between the trust-aware methods are under
