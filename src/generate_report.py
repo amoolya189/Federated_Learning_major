@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import csv
 import json
+import statistics
 from pathlib import Path
 
 import matplotlib.pyplot as plt
@@ -54,6 +55,17 @@ def main() -> None:
                 # Newer runs store rounds inside training_config.
                 "rounds": result.get("rounds") or result["training_config"]["rounds"],
             }
+        )
+        # Extra seeds live in <folder>_seed1, <folder>_seed2, ... next to the seed-42 run.
+        seed_f1 = [metrics["macro_f1"]] + [
+            read_json(path / "metrics.json")["final_test_metrics"]["macro_f1"]
+            for path in sorted(outputs.glob(f"{folder}_seed*"))
+            if (path / "metrics.json").exists()
+        ]
+        summaries[-1]["seeds"] = len(seed_f1)
+        summaries[-1]["macro_f1_mean"] = round(statistics.mean(seed_f1), 6)
+        summaries[-1]["macro_f1_std"] = round(
+            statistics.stdev(seed_f1) if len(seed_f1) > 1 else 0.0, 6
         )
         trajectories[label] = histories
 
@@ -205,6 +217,12 @@ def main() -> None:
         row["explanation_consistency"] for row in trust_rows if not row["malicious_simulation"]
     )
 
+    seed_table = "\n".join(
+        f"| {row['experiment']} | {row['seeds']} | "
+        f"{row['macro_f1_mean']:.4f} ± {row['macro_f1_std']:.4f} |"
+        for row in summaries
+    )
+
     summary_text = f"""# Experimental Results Summary
 
 ## Dataset and setup
@@ -243,7 +261,13 @@ lowest (at most {shap_attackers:.3f}, against at least {shap_benign:.3f} for
 benign clients). The signal ranks the attackers correctly, but the gap is small, so
 its main value is as an audit record of which features each local model relies on.
 
-All results come from a single seed (42) and one label-flipping configuration.
+Test macro-F1 across seeds (mean ± standard deviation):
+
+| Method | Seeds | Macro-F1 |
+|---|---:|---:|
+{seed_table}
+
+All results use one label-flipping configuration.
 
 ## Generated artefacts
 
