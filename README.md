@@ -74,6 +74,16 @@ python src\federated_explainable_trust.py --encoded-dir data\encoded_final --out
 python src\federated_marginal_trust.py --encoded-dir data\encoded_final --output-dir outputs\controlled_marginal_trust --rounds 20 --local-epochs 5 --malicious-client-ids 1,6
 ```
 
+Centralized upper bound (the same model trained on all client data pooled, no
+privacy; 100 epochs = the same passes over each record as 20 rounds × 5 local epochs):
+
+```powershell
+python src\centralized_baseline.py --encoded-dir data\encoded_final --output-dir outputs\centralized_reference
+```
+
+Extra seeds go in sibling folders named `<folder>_seed1`, `<folder>_seed2`, ... with
+`--seed 1`, `--seed 2`; the report averages them automatically.
+
 `generate_report.py` reads results from exactly these output directories.
 
 The remaining scripts in `src/` (`update_similarity_analysis.py`,

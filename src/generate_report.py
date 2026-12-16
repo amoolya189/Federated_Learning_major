@@ -18,6 +18,8 @@ EXPERIMENTS = [
     ("Marginal-contribution trust FL", "controlled_marginal_trust"),
     ("Explanation-consistent trust FL", "explainable_trust_sharedref_final"),
 ]
+# Reference row only: shown in tables and the bar chart, left out of round-wise plots and comparisons.
+REFERENCE = ("Centralized (upper bound)", "centralized_reference")
 
 
 def read_json(path: Path) -> dict:
@@ -42,7 +44,8 @@ def main() -> None:
     trajectories: dict[str, list[dict]] = {}
     proposed = None
 
-    for label, folder in EXPERIMENTS:
+    has_reference = (outputs / REFERENCE[1] / "metrics.json").exists()
+    for label, folder in EXPERIMENTS + ([REFERENCE] if has_reference else []):
         result = read_json(outputs / folder / "metrics.json")
         metrics = result["final_test_metrics"]
         histories = result["history"]
@@ -53,7 +56,7 @@ def main() -> None:
                 "test_accuracy": round(metrics["accuracy"], 6),
                 "test_macro_f1": round(metrics["macro_f1"], 6),
                 # Newer runs store rounds inside training_config.
-                "rounds": result.get("rounds") or result["training_config"]["rounds"],
+                "rounds": result.get("rounds") or result["training_config"].get("rounds", ""),
             }
         )
         # Extra seeds live in <folder>_seed1, <folder>_seed2, ... next to the seed-42 run.
@@ -67,9 +70,12 @@ def main() -> None:
         summaries[-1]["macro_f1_std"] = round(
             statistics.stdev(seed_f1) if len(seed_f1) > 1 else 0.0, 6
         )
+        if folder == REFERENCE[1]:
+            continue
         trajectories[label] = histories
-
         proposed = result
+
+    reference = summaries.pop() if has_reference else None
 
     poisoned_f1 = next(
         row["test_macro_f1"]
@@ -82,10 +88,15 @@ def main() -> None:
             6,
         )
 
+    table_rows = ([reference] if reference else []) + summaries
+    if reference:
+        reference["macro_f1_recovery_vs_poisoned"] = round(
+            reference["test_macro_f1"] - poisoned_f1, 6
+        )
     write_csv(
         report_dir / "experiment_summary.csv",
         list(summaries[0]),
-        summaries,
+        table_rows,
     )
 
     trajectory_rows = []
@@ -148,9 +159,11 @@ def main() -> None:
 
     plt.style.use("seaborn-v0_8-whitegrid")
 
-    labels = [row["experiment"] for row in summaries]
-    values = [row["test_macro_f1"] for row in summaries]
-    colors = ["#4c78a8", "#e45756", "#72b7b2", "#54a24b", "#f58518"]
+    labels = [row["experiment"] for row in table_rows]
+    values = [row["test_macro_f1"] for row in table_rows]
+    colors = (["#9d9d9d"] if reference else []) + [
+        "#4c78a8", "#e45756", "#72b7b2", "#54a24b", "#f58518"
+    ]
     figure, axis = plt.subplots(figsize=(10, 5.5))
     bars = axis.bar(labels, values, color=colors)
     axis.set_title("Final Test Macro-F1 Comparison")
@@ -220,7 +233,13 @@ def main() -> None:
     seed_table = "\n".join(
         f"| {row['experiment']} | {row['seeds']} | "
         f"{row['macro_f1_mean']:.4f} ± {row['macro_f1_std']:.4f} |"
-        for row in summaries
+        for row in table_rows
+    )
+    reference_text = (
+        f"Training the same model centrally on all client data (no privacy) reached "
+        f"**{reference['test_macro_f1']:.4f}**; the proposed method is "
+        f"{proposed_f1 - reference['test_macro_f1']:+.4f} relative to this upper bound.\n"
+        if reference else ""
     )
 
     summary_text = f"""# Experimental Results Summary
@@ -242,7 +261,7 @@ The proposed explanation-consistent trust method (update similarity, validation
 usefulness and SHAP consistency) achieved **{proposed_f1:.4f}**,
 recovering **{recovery:.4f}** macro-F1 over poisoned FedAvg
 ({proposed_f1 - clean_f1:+.4f} compared with clean FedAvg).
-
+{reference_text}
 ## Honest interpretation
 
 All trust-aware methods recover most of the loss caused by poisoning. The best
