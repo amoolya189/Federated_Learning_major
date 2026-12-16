@@ -117,6 +117,22 @@ def main() -> None:
         trajectory_rows,
     )
 
+    write_csv(
+        report_dir / "roundwise_client_trust.csv",
+        ["round", "client_id", "malicious_simulation", "trust_score", "aggregation_weight"],
+        [
+            {
+                "round": item["round"],
+                "client_id": client["client_id"],
+                "malicious_simulation": client["malicious_simulation"],
+                "trust_score": client["trust_score"],
+                "aggregation_weight": client["aggregation_weight"],
+            }
+            for item in proposed["history"]
+            for client in item["client_evidence"]
+        ],
+    )
+
     final_evidence = proposed["history"][-1]["client_evidence"]
     trust_rows = []
     shap_rows = []
@@ -293,6 +309,7 @@ All results use one label-flipping configuration.
 - `experiment_summary.csv`
 - `roundwise_validation_metrics.csv`
 - `final_round_client_trust.csv`
+- `roundwise_client_trust.csv`
 - `final_round_top_shap_features.csv`
 - `performance_comparison.png`
 - `roundwise_validation_macro_f1.png`

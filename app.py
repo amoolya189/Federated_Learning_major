@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 import pandas as pd
@@ -46,6 +47,7 @@ REQUIRED_FILES = [
     "final_round_client_trust.csv",
     "final_round_top_shap_features.csv",
     "roundwise_validation_metrics.csv",
+    "roundwise_client_trust.csv",
 ]
 
 missing_files = [
@@ -71,12 +73,13 @@ def load_report_data(report_dir: str):
     trust_df = pd.read_csv(directory / "final_round_client_trust.csv")
     shap_df = pd.read_csv(directory / "final_round_top_shap_features.csv")
     roundwise_df = pd.read_csv(directory / "roundwise_validation_metrics.csv")
+    client_rounds_df = pd.read_csv(directory / "roundwise_client_trust.csv")
 
-    return summary_df, trust_df, shap_df, roundwise_df
+    return summary_df, trust_df, shap_df, roundwise_df, client_rounds_df
 
 
 try:
-    summary, trust, shap_features, roundwise = load_report_data(
+    summary, trust, shap_features, roundwise, client_rounds = load_report_data(
         str(REPORT_DIR)
     )
 except (OSError, pd.errors.ParserError) as exc:
@@ -297,10 +300,90 @@ if not roundwise.empty:
 
 
 # ---------------------------------------------------------
+# Training simulation: replay the proposed run round by round
+# ---------------------------------------------------------
+
+st.header("5. Training simulation")
+
+st.markdown(
+    """
+    Replay federated training round by round. **Left:** validation macro-F1 of
+    every method so far. **Right:** each client's share of the proposed
+    method's aggregated model in that round. The two simulated attackers
+    should lose influence as trust builds up.
+    """
+)
+
+if not client_rounds.empty and not roundwise.empty:
+    simulation_curves = roundwise.pivot_table(
+        index="round",
+        columns="experiment",
+        values="validation_macro_f1",
+    ).sort_index()
+    last_round = int(client_rounds["round"].max())
+
+    def render_round(round_number: int) -> None:
+        """Draw both simulation charts for one round."""
+        clients = client_rounds[client_rounds["round"] == round_number].assign(
+            client=lambda df: "Client " + df["client_id"].astype(str),
+            role=lambda df: df["malicious_simulation"].map(
+                {True: "Simulated attacker", False: "Honest client"}
+            ),
+        )
+        attacker_share = clients.loc[
+            clients["malicious_simulation"], "aggregation_weight"
+        ].sum()
+
+        status_slot.metric(
+            f"Round {round_number} of {last_round}: attackers' share of the model",
+            f"{attacker_share:.1%}",
+        )
+        with curve_slot.container():
+            st.line_chart(
+                simulation_curves.loc[:round_number],
+                x_label="Communication round",
+                y_label="Validation macro-F1",
+                height=360,
+            )
+        with weight_slot.container():
+            st.bar_chart(
+                clients.pivot(index="client", columns="role", values="aggregation_weight"),
+                # Column order is alphabetical: honest blue, attacker red, as in the report charts.
+                color=["#4c78a8", "#e45756"],
+                x_label="Client",
+                y_label="Aggregation weight",
+                height=360,
+            )
+
+    control_col, play_col = st.columns([4, 1])
+    selected_round = control_col.slider("Round", 1, last_round, last_round)
+    play = play_col.button("▶ Play", width="stretch")
+
+    status_slot = st.empty()
+    left_col, right_col = st.columns(2)
+    curve_slot = left_col.empty()
+    weight_slot = right_col.empty()
+
+    if play:
+        for round_number in range(1, last_round + 1):
+            render_round(round_number)
+            time.sleep(0.6)
+    else:
+        render_round(selected_round)
+
+    st.caption(
+        "Round 1 is a plain FedAvg warm-up, so weights follow sample counts "
+        "until trust scores take effect from round 2."
+    )
+else:
+    st.warning("No round-wise client trust records were found.")
+
+
+# ---------------------------------------------------------
 # Client trust and aggregation weights
 # ---------------------------------------------------------
 
-st.header("5. Final-round client trust analysis")
+st.header("6. Final-round client trust analysis")
 
 if not trust.empty:
     expected_trust_columns = {
@@ -378,7 +461,7 @@ if not trust.empty:
 # SHAP explanation audit
 # ---------------------------------------------------------
 
-st.header("6. SHAP explanation audit")
+st.header("7. SHAP explanation audit")
 
 if not shap_features.empty:
     expected_shap_columns = {
@@ -440,7 +523,7 @@ if not shap_features.empty:
 # Methodology and interpretation
 # ---------------------------------------------------------
 
-st.header("7. Methodology and limitations")
+st.header("8. Methodology and limitations")
 
 with st.expander("Experiment setup"):
     st.markdown(
