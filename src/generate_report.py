@@ -238,7 +238,9 @@ def main() -> None:
     malicious_sample_share = sum(
         row["sample_count"] for row in trust_rows if row["malicious_simulation"]
     ) / sum(row["sample_count"] for row in trust_rows)
-    best_trust = max(summaries[2:], key=lambda row: row["test_macro_f1"])
+    best_trust = max(summaries[2:], key=lambda row: row["macro_f1_mean"])
+    proposed_row = summaries[-1]
+    clean_row, poisoned_row = summaries[0], summaries[1]
     shap_attackers = max(
         row["explanation_consistency"] for row in trust_rows if row["malicious_simulation"]
     )
@@ -280,12 +282,19 @@ recovering **{recovery:.4f}** macro-F1 over poisoned FedAvg
 {reference_text}
 ## Honest interpretation
 
-All trust-aware methods recover most of the loss caused by poisoning. The best
-trust-aware method in this run is **{best_trust["experiment"]}**
-(macro-F1 {best_trust["test_macro_f1"]:.4f}); the proposed method is
-{proposed_f1 - best_trust["test_macro_f1"]:+.4f} relative to it, so the
-differences between trust-aware methods are small and need several seeds before
-any one is claimed to be better.
+Averaged over {proposed_row["seeds"]} seed(s), the proposed method reaches
+{proposed_row["macro_f1_mean"]:.4f} ± {proposed_row["macro_f1_std"]:.4f} macro-F1,
+against {poisoned_row["macro_f1_mean"]:.4f} ± {poisoned_row["macro_f1_std"]:.4f}
+for poisoned FedAvg and {clean_row["macro_f1_mean"]:.4f} ±
+{clean_row["macro_f1_std"]:.4f} for clean FedAvg. Plain FedAvg varies strongly
+between seeds on this non-IID split; the trust-aware methods are both higher on
+average and far more stable.
+
+The best trust-aware method by mean is **{best_trust["experiment"]}**
+({best_trust["macro_f1_mean"]:.4f}); the proposed method is
+{proposed_row["macro_f1_mean"] - best_trust["macro_f1_mean"]:+.4f} relative to it.
+Differences between the trust-aware methods are within about one standard
+deviation, so none is claimed to be better than the others.
 
 In the final round, the proposed method gives the attackers a combined
 aggregation weight of {final_malicious_weight:.3f}, against a raw sample share of

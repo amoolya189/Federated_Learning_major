@@ -117,21 +117,30 @@ streamlit run app.py
 
 ## Results obtained in the current controlled experiment
 
-All methods: 20 rounds, 5 local epochs, seed 42, attackers = clients 1 and 6.
+All methods: 20 rounds, 5 local epochs, attackers = clients 1 and 6,
+seeds 42, 1 and 2. Test macro-F1 is the mean ± standard deviation over the
+three seeds; accuracy is the mean.
 
 | Method | Test accuracy | Test macro-F1 |
 |---|---:|---:|
-| Clean FedAvg (no attack) | 0.9664 | 0.9307 |
-| Poisoned FedAvg | 0.8961 | 0.8569 |
-| Trust-weighted FL | 0.9572 | 0.9225 |
-| Marginal-contribution trust FL | 0.9520 | 0.9143 |
-| **Explanation-consistent trust FL (proposed)** | **0.9529** | **0.9177** |
+| Centralized (upper bound, no privacy) | 0.9822 | 0.9542 ± 0.0015 |
+| Clean FedAvg (no attack) | 0.9515 | 0.9163 ± 0.0296 |
+| Poisoned FedAvg | 0.9175 | 0.8800 ± 0.0292 |
+| Trust-weighted FL | 0.9587 | 0.9233 ± 0.0024 |
+| Marginal-contribution trust FL | 0.9547 | 0.9183 ± 0.0040 |
+| **Explanation-consistent trust FL (proposed)** | **0.9567** | **0.9210 ± 0.0028** |
 
-Poisoning costs FedAvg 0.074 macro-F1. Every trust-aware method recovers most of
-it (0.057 to 0.066). The differences between the trust-aware methods are under
-0.01 and come from one seed, so none can yet be called better than the others.
-SHAP explanation consistency is high for every client but lowest for the two
-attackers (about 0.96 to 0.97, against 0.99 or more for benign clients).
+- Under attack, the proposed method beats poisoned FedAvg by 0.041 macro-F1 on
+  average and is about ten times more stable across seeds.
+- Plain FedAvg varies strongly between seeds on this non-IID split (±0.03); all
+  trust-aware methods stay within ±0.004 and average slightly above clean FedAvg.
+- The three trust-aware methods are within about one standard deviation of each
+  other, so none is claimed to be better.
+- SHAP explanation consistency is high for every client but lowest for the two
+  attackers (about 0.96 to 0.97, against 0.99 or more for benign clients). Its
+  main value is auditability: it shows which features each client's model uses.
+- Federated training stays within about 0.03 macro-F1 of centralized training
+  without sharing any raw data.
 
 An earlier budget of 10 rounds × 1 local epoch reached only 0.61 clean macro-F1.
 A centrally trained copy of the same model reaches 0.95, so the federated
@@ -141,6 +150,6 @@ results are kept under `outputs/*_r10`.
 ## Limitations
 
 - Clients are simulated from a public dataset rather than independent real organizations.
-- The evaluation presently uses one controlled label-flipping configuration and one seed (42).
+- The evaluation presently uses one controlled label-flipping configuration and three seeds.
 - The shared validation set is an experimental trust anchor; a production system
   would require a carefully governed reference dataset.
